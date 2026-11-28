@@ -175,8 +175,17 @@ public final class ShellBridge extends Binder {
     /** 在 shell 身份下调用 NXP 私有的 Q-Poll 开关；返回 NFC 服务的原始返回值，0 = 接受。 */
     private int qtag(int action) throws Exception {
         Object service = nfcService();
-        java.lang.reflect.Method method = nfcType.getMethod("sendVendorNciMessage",
-                int.class, int.class, int.class, byte[].class);
+        java.lang.reflect.Method method;
+        try {
+            method = nfcType.getMethod("sendVendorNciMessage",
+                    int.class, int.class, int.class, byte[].class);
+        } catch (NoSuchMethodException missing) {
+            // sendVendorNciMessage 是 Android 13（API 33）才进 INfcAdapter 的接口；老系统或
+            // 非 NXP 方案没有此方法（linckr PR#12 同款预检）。抛可读错误，调用处会把它记进
+            // 日志并回 -1，上层走「QTag 启用失败」的正常失败路径。
+            throw new IllegalStateException("NFC 服务没有 sendVendorNciMessage 接口"
+                    + "（Android 13 以下或非 NXP 方案）");
+        }
         Object result = method.invoke(service, 1, 15, 112, new byte[]{0x31, (byte) action});
         return result instanceof Integer ? (Integer) result : -1;
     }

@@ -107,6 +107,16 @@ public final class QPollWorker {
         }
     }
     private static int qtag(int action) throws Exception {
+        // sendVendorNciMessage 是 Android 13（API 33）才进 INfcAdapter 的接口；更老的系统
+        // （或厂商裁剪过的 NFC 栈）没有此方法。先探测再调，翻成可读的失败信息——
+        // 否则用户看到的是裸的 NoSuchMethodException（linckr PR#12 同款预检思路）。
+        try {
+            adapterType.getMethod("sendVendorNciMessage",
+                    new Class<?>[]{int.class, int.class, int.class, byte[].class});
+        } catch (NoSuchMethodException missing) {
+            throw new IllegalStateException("这台机器的 NFC 服务没有 sendVendorNciMessage 接口"
+                    + "（Android 13 以下或非 NXP 方案），Q-Poll 无法在此设备上工作");
+        }
         return (Integer) invoke("sendVendorNciMessage", new Class<?>[]{int.class, int.class, int.class, byte[].class},
                 1, 15, 112, new byte[]{0x31, (byte) action});
     }

@@ -11,3 +11,4 @@ dist/
 # 设计过程与探针代码，不对外
 icon-candidates/
 probe/
+build_test*/

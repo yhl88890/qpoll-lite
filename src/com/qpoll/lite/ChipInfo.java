@@ -37,7 +37,9 @@ public final class ChipInfo {
             if (files == null) continue;
             for (File file : files) {
                 String name = file.getName().toLowerCase(Locale.ROOT);
-                if (!name.endsWith(".conf") || !name.contains("nfc")) continue;
+                // realme 等厂商会把配置复制成带序号的副本（libnfc-mtp-SN220.conf_<pid>），
+                // endsWith(".conf") 会漏掉；放宽为 contains（linckr PR#12 发现的同类问题）。
+                if (!name.contains(".conf") || !name.contains("nfc")) continue;
                 String firmware = firmwareOf(file);
                 if (firmware == null) continue;
                 // 固件名通常是完整路径（/vendor/firmware/libsn220u_fw.so），所以必须用 find
